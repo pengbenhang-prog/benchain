@@ -1,35 +1,67 @@
 # BEN
 
-**Assume the math is already dead.** Assume RSA-2048 is broken. Assume secp256k1 is broken. Assume P=NP has been proven and every signature scheme on earth is forgeable by a machine that never sleeps. BEN is the chain written for that morning.
+### The chain that assumes cryptography is already dead.
 
-Bitcoin's shape, Bitcoin's supply discipline (10^80 BEN, integer-only accounting at 10^-18 BEN per unit), Bitcoin's proof of work — plus a second lock, and an answer for the day when locks stop working.
+RSA-2048: broken. secp256k1: broken. P=NP: proven, and the proof compiles.
 
-This is a reference implementation for reading and local experimentation. It is not audited, it has no peer-to-peer network, and it is not connected to any market.
+Every other chain in the world is a bet on a theorem. BEN refuses to place it.
+
+Bitcoin's shape, Bitcoin's supply discipline — 10^80 BEN, integer-only accounting at 10^-18 BEN per unit, proof of work, hash chain, Merkle root — plus a second lock, a kill switch, and a plan for the day the locks are theoretical.
+
+Reference implementation for reading and local experimentation. No network, no market, no promises.
 
 ---
 
-## The premise: nothing on this chain is assumed to survive
+## The situation, on a timeline
 
-Most chains are built on a bet: that discrete logarithms stay hard, that hash functions stay one-way, that searching a keyspace stays expensive. BEN takes the opposite bet and plans for the day the bet is lost.
+| Hour | What happens |
+|---|---|
+| 00:00 | A 2048-bit modulus falls to a machine that was supposed to be a decade away. Certificate chains built on RSA go quiet first. |
+| 00:20 | secp256k1 follows. Addresses whose public keys were ever published become spendable by anyone who looked. In Bitcoin's ledger, that is measured in millions of coins. |
+| 01:00 | Someone publishes a practical P=NP construction. Not a paper — code. It runs. Signatures stop being proof of anything, and mining stops being work. |
+| 01:30 | Every chain whose security is "a hard problem" is now secured by a problem that is no longer hard. The market finds out before the developers do. |
 
-| The break | What it does to a classic chain | What BEN does |
+---
+
+## The bet every other chain made
+
+Strip the marketing off any cryptocurrency and one sentence is left:
+
+> *Breaking this costs more than the thing it protects.*
+
+That sentence has three load-bearing words — **costs**, **more**, and **protects** — and all three are assumptions about mathematics and hardware. Change the mathematics and the sentence becomes a wish.
+
+BEN starts from the wish being false. Not "probably false someday" — false now, on paper, in the threat model, as the baseline the code is written against.
+
+---
+
+## Four refusals
+
+**1. It refuses to trust one lock.**
+Every transaction is signed twice: secp256k1 ECDSA and ML-DSA-87 (FIPS 204, level 5). Verification demands both. A quantum machine breaks the first and gets nowhere on the second. A classical machine breaks neither. The price is 4627 bytes per post-quantum signature, roughly seventy ECDSA signatures' worth. That is what it costs not to be the softest target in the room.
+
+**2. It refuses to pretend a signature is still a signature.**
+If P=NP lands, no signature on any chain is worth the paper it is printed on. So the design carries a switch. `FREEZE.lock` exists, and while it exists the chain accepts no signed transfers — none. Blocks keep coming so the ledger stays continuous and auditable, but value does not move on a signature alone. A frozen chain is not a dead chain. It is a chain that stopped lying to itself.
+
+**3. It refuses to keep the trust anchor inside mathematics.**
+The offline layer is primitive on purpose: 3-of-5 Shamir shares over GF(256), printed on paper and struck into steel, one-time pads for messages a machine must never be able to reconstruct, bearer certificates with double-entry accounting, two-person release, redemption that happens in a room with people in it. Infinite compute still has to find five shards, in five places, held by five people who were told what they were guarding.
+
+Mathematics gives you one wall. Geography gives you another. BEN uses both.
+
+**4. It refuses to let compute mint atoms.**
+Supply is 10^80 BEN — 10^98 indivisible units — stored as integers, never as floats, because 2^53 is where a double stops being able to count and the supply is thirty orders of magnitude past it. `verify` trusts nothing it is told: it replays genesis forward and rejects a single unit created outside the emission schedule. Compute buys speed. It does not buy the right to invent matter.
+
+---
+
+## What actually breaks, and what does not
+
+| The break | Classic chain | BEN |
 |---|---|---|
-| RSA-2048 falls | Certificate chains and legacy signatures collapse | BEN never uses RSA. Not in addresses, not in signatures, not in the keystore |
-| secp256k1 falls to Shor | ECDSA addresses drain in public, one by one | Every transaction also carries ML-DSA-87 (FIPS 204, level 5). Both must verify. Breaking one lock is not enough |
-| P=NP is proven and made practical | Every signature scheme becomes forgeable; proof of work becomes free | The chain stops trusting math. `FREEZE.lock` halts signed transfers on the spot, blocks keep recording subsidy only, and value moves to an offline custody layer |
-| A machine with unlimited compute appears | Difficulty means nothing; nothing stops it from rewriting history | Compute can forge signatures. It cannot conjure atoms, and it cannot walk into five rooms in five cities |
-
----
-
-## Four answers, in the order they matter
-
-**1. Two locks, not one.** Every transaction is signed twice: secp256k1 ECDSA and ML-DSA-87. Verification requires both. A quantum machine breaks the first and gets nowhere on the second; a classic machine breaks neither. The cost is bytes — an ML-DSA-87 signature is 4627 bytes, about 70 times an ECDSA signature. That is the whole price of not being the softest target in the room.
-
-**2. When signatures stop meaning anything, stop using signatures.** If P=NP lands, no signature on any chain is worth the paper it is printed on. So the design has a switch: `FREEZE.lock` exists, and while it exists the chain accepts no signed transfers at all. Blocks keep being produced so the ledger stays continuous and auditable, but nothing moves on a signature alone. A frozen chain is not a dead chain; it is a chain that has stopped pretending.
-
-**3. Move the trust anchor out of mathematics and into physics.** The offline layer is deliberately primitive: 3-of-5 Shamir shares over GF(256), printed on paper and steel, one-time pads for messages that must never be reconstructed by a machine, bearer certificates with double-entry accounting, two-person release, and redemption that happens in a room with people in it. An attacker with infinite compute still has to locate five shards, in five places, held by five people who were told what they were guarding. Mathematics gives you one wall; geography gives you another.
-
-**4. A hard cap that a god machine cannot mint past.** The supply is 10^80 BEN, written as 10^98 indivisible units, stored as integers, never as floats. `verify` does not trust the stored balances: it replays every block from genesis and rejects a single unit created outside the emission schedule. Compute buys you speed. It does not buy you the right to invent atoms.
+| RSA-2048 falls | Certificate chains and legacy trust collapse | BEN never uses RSA — not in addresses, not in signatures, not in the keystore |
+| secp256k1 falls | ECDSA addresses drain in public, one by one | The second signature is still standing |
+| P=NP proven and practical | Every signature forgeable, mining free | Signatures switched off, custody layer takes over |
+| A machine with unlimited compute | Difficulty is decoration; history rewritable | Compute can forge signatures. It cannot conjure atoms, and it cannot walk into five rooms |
+| Nation-state adversary with all of the above | Nothing left to defend with | Still has to physically take the shards, and the people holding them |
 
 ---
 
@@ -37,26 +69,30 @@ Most chains are built on a bet: that discrete logarithms stay hard, that hash fu
 
 > Algorithms expire. Custody doesn't.
 
-If every primitive above falls tomorrow, the chain does not become correct — it becomes *readable*, *freezable*, and *evacuable*, which is more than most of the internet can say.
+If every primitive above falls tomorrow, BEN does not become *correct*. It becomes **readable**, **freezable**, and **evacuable** — three things most of the internet cannot claim on a good day, let alone on that one.
 
-And the honest half: none of this is a guarantee. There is no proof of safety here, only layers. If an attacker holds your keys, your shards, and the people who guard them, no chain on earth helps you. BEN is an argument about where to put the trust when the math runs out — not a promise that the math never will.
+---
+
+## The fine print, since someone will ask
+
+This is an argument about where to put trust when the mathematics runs out. It is not a proof that the mathematics never will, and nothing here is a security guarantee. There is no audit, no bug bounty, no third-party review. If an attacker holds your keys, your shards and the people who guard them, no chain on earth helps you. The repository sells nothing, issues nothing, and values nothing. Read the code before you believe a word of the README — that is the whole point of shipping code with a README.
 
 ---
 
 ## What is here
 
 - Block structure, Merkle root, hash chain, proof of work with difficulty retargeting
-- A ledger with balances and per-account nonces, rebuilt independently from the chain during verification (the stored balances are not trusted)
-- Double signatures: every transaction carries an ECDSA signature (secp256k1) and an ML-DSA-87 signature (FIPS 204, level 5). Both must verify.
-- An encrypted keystore: Argon2id KDF, AES-256-GCM or ChaCha20-Poly1305 payload
-- A freeze switch, an offline vault path, and bearer-certificate redemption on paper
-- Emission schedule: 210000 blocks per era, each era paying out half of what is left of the mineable portion
+- A ledger with balances and per-account nonces, rebuilt independently from the chain during verification (stored balances are not trusted)
+- Double signatures: ECDSA (secp256k1) + ML-DSA-87 (FIPS 204, level 5), both required
+- Encrypted keystore: Argon2id KDF, AES-256-GCM or ChaCha20-Poly1305 payload
+- Freeze switch, offline vault path, paper bearer-certificate redemption
+- Emission: 210000 blocks per era, each era paying half of what remains of the mineable portion
 
 ## What is not here
 
 - No P2P layer, no peer discovery, no block propagation
 - No fork choice or reorg handling; blocks are produced by one local process
-- No transaction fee market, no mempool eviction policy beyond a per-block count cap
+- No fee market, no mempool eviction policy beyond a per-block count cap
 - No audit. Do not use this to hold anything of value
 
 ## Running it
@@ -78,7 +114,7 @@ python ben_crypto.py selftest # dual signature and keystore self-test
 
 **Dual signatures.** ECDSA alone is broken by Shor's algorithm; ML-DSA alone is a 2024 standard with less field time. Verifying both means an attacker has to break both.
 
-**Difficulty.** Retargeting adjusts the number of leading zeros, clamped to 2-6. That granularity is coarse on purpose; it keeps local experiments short.
+**Difficulty.** Retargeting adjusts the number of leading zeros, clamped to 2-6. Coarse on purpose; it keeps local experiments short.
 
 ## Known weaknesses
 
