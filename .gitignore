@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+ben_chain.json
+wallets.json
+wallets.vault
+wallets_50.json
+FREEZE.lock
+.chain.lock
