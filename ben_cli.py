@@ -66,7 +66,8 @@ def cmd_demo(_args):
     print("\n[verify] %s  %s" % ("passed" if ok else "FAILED", problems or ""))
     print("[ledger] issued %s BEN = %d / %d units" % (fmt_ben(issued), issued, TOTAL_UNITS))
     for name, w in [("founder", founder), ("miner", miner), ("alice", alice), ("bob", bob)]:
-        print("       %-8s %s %s BEN" % (name, w.address[:20], fmt_ben(chain.balance(w.address)))
+        bal = fmt_ben(chain.balance(w.address))
+        print("       %-8s %s %s BEN" % (name, w.address[:20], bal))
 
     chain.save(STATE_FILE)
     blob = json.dumps({k: w.secret for k, w in
