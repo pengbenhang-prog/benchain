@@ -18,6 +18,32 @@ Reference implementation for reading and local experimentation. No network, no m
 
 ---
 
+## The other doors
+
+RSA and ECDSA are two doors. The building has eleven, and every one of them opens into the same room.
+
+| The breakthrough | What it takes down | What BEN does about it |
+|---|---|---|
+| **A cryptographically relevant quantum computer** (fault-tolerant, thousands of logical qubits) | Shor kills every discrete-log and factoring scheme at once: secp256k1, Ed25519, RSA, finite-field DH, pairing-based BLS | ECDSA is load-bearing only for compatibility; ML-DSA-87 carries the transaction |
+| **A lattice reduction breakthrough** — sieving or algebraic, good enough to solve ML-DSA's module-LWE instances | The post-quantum layer itself. This is the one that would actually hurt | Nothing mathematical is left. The freeze switch, the offline vault, 3-of-5 shards |
+| **Grover at scale, or any quadratic speedup that is actually buildable** | Not "AES falls" — AES-256 keeps 128 bits. But every 128-bit symmetric assumption halves overnight, and margin becomes the whole argument | Keystore uses 256-bit derived keys on purpose; margin is the design |
+| **SHA-256 preimage or collision** | The hash chain, the Merkle root, addresses, commitments, proof of work, and every "hash-locked" contract in the world | The freeze switch exists for exactly this. A hash break is not a key theft; it is the ledger losing its notary |
+| **A practical P=NP construction, not a paper** | Everything at the primitive layer, including the hash functions and the search space behind proof of work | Same answer: stop trusting signatures, move value to custody that was never a primitive |
+| **Faster number-field sieve / special-NFS / index-calculus advances** | 1024-bit today, 2048-bit sooner than the schedules say. "Years of margin" is a guess dressed as a plan | BEN's margin is not a modulus size. It is a second algorithm family and a physical layer |
+| **A break in the zero-knowledge stack** — SNARK soundness assumptions, trusted setups, Fiat-Shamir instantiation errors | Every rollup, every privacy pool, every "verify without revealing" claim | BEN does not use ZK for custody. Fewer assumptions, fewer doors |
+| **Threshold and MPC failures** — share reconstruction leaks, malicious dealers, faulty refresh | The 3-of-5 vault, and every "distributed" custody product built the same way | Double-entry bearer certificates, two-person release, redemption in a room — redundancy that does not share a single point of failure |
+| **Side channels that become practical** — timing, power, EM, Rowhammer, fault injection, speculative execution | Not the mathematics. The implementation. Keys walk out the window while the proof stays valid | Constant-time discipline, offline signing, air gaps. Assume the machine is hostile |
+| **Randomness failures** — weak entropy, VM snapshot rollback, cloned HSMs, a backdoored or compromised RNG | Every key ever generated on that source, retroactively | Offline entropy, paper shards. The recovery path does not depend on a PRNG behaving |
+| **Supply-chain compromise** — poisoned dependencies, a compromised compiler, a backdoored hardware RNG or HSM firmware | The code you audited, the binary you ran, the chip you trusted | Minimise dependencies, read what you ship, keep the custody layer off the network |
+| **Trust-anchor collapses that are not mathematics at all** — CA compromise, DNSSEC failure, BGP hijack, registrar seizure | TLS, certificate chains, "secure" downloads, exchange APIs | BEN's fallback is not a certificate. It is five pieces of metal in five rooms |
+| **Coercion, insider access, legal seizure, a custodian who decides to be someone else** | Everything, regardless of key length | This is the threat no algorithm addresses, and the README will not pretend otherwise |
+
+The pattern is boring on purpose: every row reduces to the same two questions — *does this break the primitive, or does it break the custodian?* BEN answers the first with a second lock and a switch, and the second with geography.
+
+**The one that would actually end it.** A real lattice break against ML-DSA. Not a quantum machine, not P=NP — a mathematics paper that makes module-LWE easy. That takes both locks down in the same afternoon, and there is no third algorithm waiting behind them. What is left is the part that never depended on a paper being wrong: shards, paper, steel, people, and the decision to freeze before the market decides for you.
+
+---
+
 ## Ninety minutes, layer by layer
 
 How a Bitcoin-shaped ledger actually fails, in order. This is structural reasoning, not a simulation: each step follows from where key material lives in the data model.
