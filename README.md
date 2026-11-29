@@ -44,6 +44,40 @@ The pattern is boring on purpose: every row reduces to the same two questions �
 
 ---
 
+## No single point of failure — the argument, written out
+
+A security claim that cannot be checked is marketing. So here is the claim, in the only form worth writing down, followed by where in the code it is enforced.
+
+> **Claim.** For any *single* break in the list above — one algorithm family, one primitive, one certificate chain, one custodian, one machine — value held under this chain cannot be moved by that break alone.
+
+The claim has four legs. Each is structural, each is testable, none of them is a promise about the future:
+
+**Leg 1 — a spend needs both locks, and the code has no way to skip one.**
+A transaction type-checks only if `pubkey`, `pq_pubkey`, `signature` and `pq_signature` are all present, all well-formed, and `Wallet.verify` returns true for *both* layers. There is no single-signature path, no "compatibility mode", no flag that turns the post-quantum check off. Break ECDSA and the node still refuses the transaction; break ML-DSA and it refuses it too. One broken primitive produces exactly zero spendable outputs on this ledger. That is not a policy, it is a control-flow fact.
+
+**Leg 2 — issuance is an invariant, not a rule someone follows.**
+`verify` ignores the stored balances completely and replays genesis forward. Every coinbase must equal `block_subsidy(i) + fees_in_block`; every transfer must verify both signatures and be nonce-ordered against replay state; the total must stay under 10^98 units. A single unit minted outside the schedule fails the check, and the check is the only thing anyone has to trust. Compute buys speed; it does not buy the right to add a zero to the supply.
+
+**Leg 3 — the freeze requires no secret at all.**
+`FREEZE.lock` is a file's existence, not a signature. It cannot be forged, guessed, or derived, because there is nothing to derive. While it exists, signed transfers are refused at `submit` and the mempool is emptied at block production. An adversary holding every private key on the network still gets a chain that accepts nothing. The only way past this leg is physical access to the operator's machine — which is the next leg's problem, not the cryptography's.
+
+**Leg 4 — custody is split where no single compromise reaches it.**
+3-of-5 Shamir shares over GF(256), stored apart, opened by two people, redeemed against a double-entry paper ledger. Any one shard, any one room, any one custodian is insufficient by construction — the threshold is the argument. An attacker with unlimited compute and zero geography gets nowhere, because geography was never a computation.
+
+### What the claim covers, and where it stops
+
+It covers **single-point failures**: one algorithm, one standard, one vendor, one insider, one machine, one certificate authority.
+
+It does **not** cover the simultaneous case. A lattice break that lands in the same week as a hash break, with the shards already compromised, is not a scenario this design answers — and no design on earth does. It also does not cover implementation bugs (see *Known weaknesses*), a hostile operator, or a custodian who chooses to become an attacker. Those are not cryptographic problems; calling them "unbreakable" would be the same lie in a nicer font.
+
+So the honest sentence is sharper than the dishonest one:
+
+> **Break one thing and nothing happens. Break everything at once and no chain in the world is still standing — including this one.**
+
+That is not modesty. It is arithmetic. Every security property in this repository is a *redundancy* property, and redundancy is only ever as strong as the assumption that failures are not perfectly correlated. The day they are correlated, the answer stops being a curve and becomes a room with people in it.
+
+---
+
 ## Ninety minutes, layer by layer
 
 How a Bitcoin-shaped ledger actually fails, in order. This is structural reasoning, not a simulation: each step follows from where key material lives in the data model.
