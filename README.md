@@ -1,5 +1,11 @@
 # BEN
 
+![THREAT LEVEL](https://img.shields.io/badge/THREAT_LEVEL-BLACK-000000?style=for-the-badge)
+![POST-CRYPTOGRAPHY](https://img.shields.io/badge/POST--CRYPTOGRAPHY-ASSUMED-8B0000?style=for-the-badge)
+![SUPPLY](https://img.shields.io/badge/SUPPLY-10%5E98_UNITS-C9A227?style=for-the-badge)
+![SIGNATURES](https://img.shields.io/badge/SIGNATURES-ECDSA_%2B_ML--DSA--87-2F6F4E?style=for-the-badge)
+![LICENSE](https://img.shields.io/badge/LICENSE-MIT-3B82F6?style=for-the-badge)
+
 ### The chain that assumes cryptography is already dead.
 
 RSA-2048: broken. secp256k1: broken. P=NP: proven, and the proof compiles.
@@ -12,14 +18,49 @@ Reference implementation for reading and local experimentation. No network, no m
 
 ---
 
+## Ninety minutes, layer by layer
+
+How a Bitcoin-shaped ledger actually fails, in order. This is structural reasoning, not a simulation: each step follows from where key material lives in the data model.
+
+**T+00:00 — the primitive.**
+A public key becomes a private key. What matters then is not how strong the signature is, but **which outputs already show their key material without being spent**. Three classes do, by design:
+
+- `P2PK` outputs (2009-2010 era) embed the full public key in the output script. The oldest, largest dormant piles are in this class.
+- Taproot outputs commit to an x-only output key directly in the `scriptPubKey`. Every taproot UTXO is exposed from the moment it is created, spent or not.
+- Any address that has ever been spent from reveals its public key in the input. Reuse is exposed forever, retroactively.
+
+So the first wave is not "someone guesses keys". It is a list of known outpoints with known keys attached, and it includes the coins everyone assumed were untouchable.
+
+**T+03:00 — the sweep.**
+No exploit is needed. A script reads the UTXO set, derives keys, builds ordinary transactions and broadcasts them. They are valid under every rule the network enforces: correct script, correct signature, correct fee. Nodes have nothing to reject. The only anomaly is volume.
+
+**T+12:00 — the mempool.**
+Thousands of valid-looking spends arrive in one block interval. Blocks fill to the byte. Fee estimation goes vertical because the estimator is watching demand, not attack. Replace-by-fee churn turns the mempool into a queue nobody can price. Every node forwards it all, correctly.
+
+**T+30:00 — the blocks.**
+Confirmations stop meaning settlement. With work no longer scarce, history is rewriteable: an attacker can mine an alternative branch from any height and present a longer one. Honest nodes follow the most work, as they were designed to. "Six confirmations" becomes a rumour with a number attached. Exchanges begin freezing deposits automatically — not because they understand the failure, but because their risk engine does.
+
+**T+60:00 — the second layer.**
+Lightning is two signatures and a hash preimage away from the same fall. Channels are 2-of-2 multisig with revocation secrets; HTLCs are guarded by hash locks. Break ECDSA and a counterparty can force-close with a forged state. Break the hash and preimages become computable, so HTLCs can be claimed without routing. Watchtowers are signature-based, so they see nothing wrong. The layer advertised as "instant" inherits both failures and adds a new one: it settles instantly.
+
+**T+90:00 — the edges.**
+Everything that speaks TLS through an RSA certificate chain is now readable and forgeable in transit. Exchange deposit addresses, withdrawal queues, proof-of-reserves attestations signed with the same broken primitives — all of it becomes paperwork. The ledger did not fail at the edges; the edges were always the soft part, and now they are the only part left to attack.
+
+**And the part nobody wants to write down.**
+If P=NP is real, the hash functions go too: preimages become computable, commitments stop committing, and the chain-of-hashes that makes a ledger a ledger stops being one-way. At that point **no ledger on earth survives at the primitive layer** — not this one, not the other one. What survives is what was never a primitive: who holds what, where, and with whom.
+
+That is the whole thesis. The ninety minutes above are not a prediction of a market event. They are the reason the code in this repository has a freeze switch, an offline vault, and a supply that arithmetic cannot inflate.
+
+---
+
 ## The situation, on a timeline
 
 | Hour | What happens |
 |---|---|
 | 00:00 | A 2048-bit modulus falls to a machine that was supposed to be a decade away. Certificate chains built on RSA go quiet first. |
-| 00:20 | secp256k1 follows. Addresses whose public keys were ever published become spendable by anyone who looked. In Bitcoin's ledger, that is measured in millions of coins. |
-| 01:00 | Someone publishes a practical P=NP construction. Not a paper — code. It runs. Signatures stop being proof of anything, and mining stops being work. |
-| 01:30 | Every chain whose security is "a hard problem" is now secured by a problem that is no longer hard. The market finds out before the developers do. |
+| 00:20 | secp256k1 follows. Addresses whose public keys were ever published become spendable by anyone who looked. |
+| 01:00 | Someone publishes a practical P=NP construction. Not a paper — code. It runs. Signatures stop being proof, and mining stops being work. |
+| 01:30 | Every chain whose security is "a hard problem" is secured by a problem that is no longer hard. The market finds out before the developers do. |
 
 ---
 
@@ -59,7 +100,7 @@ Supply is 10^80 BEN — 10^98 indivisible units — stored as integers, never as
 |---|---|---|
 | RSA-2048 falls | Certificate chains and legacy trust collapse | BEN never uses RSA — not in addresses, not in signatures, not in the keystore |
 | secp256k1 falls | ECDSA addresses drain in public, one by one | The second signature is still standing |
-| P=NP proven and practical | Every signature forgeable, mining free | Signatures switched off, custody layer takes over |
+| P=NP proven and practical | Every signature forgeable, mining free, hashes invertible | Signatures switched off, custody layer takes over |
 | A machine with unlimited compute | Difficulty is decoration; history rewritable | Compute can forge signatures. It cannot conjure atoms, and it cannot walk into five rooms |
 | Nation-state adversary with all of the above | Nothing left to defend with | Still has to physically take the shards, and the people holding them |
 
